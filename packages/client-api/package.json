@@ -23,7 +23,8 @@
     "build": "tsup src/index.ts --format esm --dts",
     "dev": "pnpm build --watch src",
     "dev:local": "pnpm dev",
-    "prepublishOnly": "pnpm build"
+    "prepublishOnly": "pnpm build",
+    "test": "esbuild tests/providers.test.js --bundle --platform=node --alias:glazewm=./tests/ipc.js --alias:~/desktop=./tests/ipc.js --outfile=node_modules/.cache/zebar.test.cjs && node node_modules/.cache/zebar.test.cjs"
   },
   "dependencies": {
     "@tauri-apps/api": "2.0.2",

@@ -854,8 +854,28 @@ fn default_preset_name() -> String {
 
 #[cfg(test)]
 mod tests {
+  use std::path::Path;
+
   use super::WidgetPackConfig;
-  use crate::common::{LengthUnit, LengthValue};
+  use crate::common::{glob_util, LengthUnit, LengthValue};
+
+  #[test]
+  fn glazewm_starter_includes_urgency_module() {
+    let raw = include_str!("../../../resources/starter/zpack.json");
+    let config: WidgetPackConfig =
+      serde_json::from_str(raw).expect("starter zpack.json should parse");
+    let widget = config
+      .widgets
+      .iter()
+      .find(|w| w.name == "with-glazewm")
+      .expect("missing with-glazewm starter widget");
+
+    assert!(glob_util::is_match(
+      Path::new("glazewm-urgency.js"),
+      &widget.include_files,
+    )
+    .unwrap());
+  }
 
   #[test]
   fn starter_pack_has_consistent_heights_and_no_shell_privileges() {

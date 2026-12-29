@@ -50,7 +50,7 @@
       "focused": false,
       "resizable": false,
       "transparent": true,
-      "includeFiles": ["*.html", "*.css"],
+      "includeFiles": ["*.html", "*.css", "glazewm-urgency.js"],
       "caching": {
         "defaultDuration": 604800,
         "rules": []

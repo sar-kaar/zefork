@@ -24,6 +24,10 @@
       } from 'https://esm.sh/react@18?dev';
       import { createRoot } from 'https://esm.sh/react-dom@18/client?dev';
       import * as zebar from 'https://esm.sh/zebar@3.0';
+      import {
+        reconcileUrgency,
+        updateWindowUrgency,
+      } from './glazewm-urgency.js';
 
       const providers = zebar.createProviderGroup({
         network: { type: 'network' },
@@ -36,15 +40,6 @@
       });
 
       createRoot(document.getElementById('root')).render(<App />);
-
-      function hasUrgentWindow(node) {
-        if (!node || typeof node !== 'object') return false;
-        if (node.isUrgent === true) return true;
-        if (Array.isArray(node.children)) {
-          return node.children.some(hasUrgentWindow);
-        }
-        return false;
-      }
 
       function App() {
         const [output, setOutput] = useState(providers.outputMap);
@@ -60,21 +55,7 @@
           const workspaces = output.glazewm?.currentWorkspaces;
           if (!Array.isArray(workspaces)) return;
 
-          setUrgentWorkspaces(prev => {
-            let changed = false;
-            const next = new Set(prev);
-            for (const ws of workspaces) {
-              if (ws.hasFocus) {
-                if (next.delete(ws.name)) changed = true;
-              } else if (hasUrgentWindow(ws)) {
-                if (!next.has(ws.name)) {
-                  next.add(ws.name);
-                  changed = true;
-                }
-              }
-            }
-            return changed ? next : prev;
-          });
+          setUrgentWorkspaces(prev => reconcileUrgency(prev, workspaces));
         }, [output.glazewm?.currentWorkspaces]);
 
         useEffect(() => {
@@ -104,26 +85,11 @@
                 const msg = JSON.parse(event.data);
                 const data = msg?.data;
                 if (data?.eventType !== 'window_urgency_changed') return;
-                const wsName = data.workspaceName;
-                if (!wsName) return;
-
                 const currentWs =
                   providers.outputMap.glazewm?.currentWorkspaces ?? [];
-                const target = currentWs.find(w => w.name === wsName);
-                if (target?.hasFocus) return;
-
-                setUrgentWorkspaces(prev => {
-                  const next = new Set(prev);
-                  if (data.updatedWindow?.isUrgent) {
-                    if (next.has(wsName)) return prev;
-                    next.add(wsName);
-                  } else if (!hasUrgentWindow(target)) {
-                    if (!next.delete(wsName)) return prev;
-                  } else {
-                    return prev;
-                  }
-                  return next;
-                });
+                setUrgentWorkspaces(prev =>
+                  updateWindowUrgency(prev, currentWs, data),
+                );
               } catch {
                 // ignore malformed IPC messages
               }

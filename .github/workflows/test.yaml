@@ -53,4 +53,5 @@ jobs:
           cache: pnpm
 
       - run: pnpm i
+      - run: pnpm --filter zebar test
       - run: pnpm run --filter zebar --filter @zebar/settings-ui build
